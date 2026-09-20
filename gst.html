@@ -3,67 +3,70 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
-    <link rel="stylesheet" href="gst.css">
+    <title>Brand | Login</title>
+    <link rel="stylesheet" href="assets/css/gst.css">
 </head>
 <body>
-    <main class="login-page">
-        <section class="login-box" aria-labelledby="login-title">
-            <h1 id="login-title">Login</h1>
-            <p>Silakan masuk ke akun Anda.</p>
+    <header class="topbar">
+        <nav class="navbar">
+            <a class="logo" href="gst.html" aria-label="Beranda">
+                <img src="assets/images/Logo Oranye PeduliLindungi Minimalis.png" alt="Logo PeduliLindungi" class="logo-image">
+            </a>
+            <div class="nav-links">
+                <a href="#home">Beranda</a>
+                <a href="#about">Tentang</a>
+                <a href="#services">Layanan</a>
+                <a href="#contact">Kontak</a>
+            </div>
+            <a class="nav-button" href="#login">Masuk</a>
+        </nav>
+    </header>
 
-            <form action="#" method="post">
-                <label for="email">Email</label>
-                <input type="email" id="email" name="email" placeholder="Masukkan email" autocomplete="email" required>
+    <main class="page-content" id="home">
+        <section class="page-view" id="login-view">
+            <div class="login-shell" id="login">
+                <div class="login-card">
+                    <div class="brand-box">
+                        <img src="assets/images/Logo Oranye PeduliLindungi Minimalis.png" alt="Logo PeduliLindungi" class="brand-logo">
+                    </div>
 
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" placeholder="Masukkan password" autocomplete="current-password" required>
+                    <div class="form-box">
+                        <h1>Login</h1>
+                        <p class="subtitle">Masuk ke akun demo Anda</p>
 
-                <button type="submit">Masuk</button>
-            </form>
+                        <form id="loginForm" method="post" action="auth/proses_login.php">
+                            <div class="input-group">
+                                <label for="email">Email</label>
+                                <input type="email" id="email" name="email" placeholder="admin@gem.com" required>
+                            </div>
 
-            <p class="signup-text">Belum punya akun? <a href="#">Daftar</a></p>
+                            <div class="input-group">
+                                <label for="password">Password</label>
+                                <input type="password" id="password" name="password" placeholder="gem123" required>
+                            </div>
+
+                            <div class="row">
+                                <label class="checkbox">
+                                    <input type="checkbox" name="remember">
+                                    <span>Ingat saya</span>
+                                </label>
+                                <a href="#">Lupa password?</a>
+                            </div>
+
+                            <button type="submit">Masuk</button>
+                            <p class="login-note">Akun demo: admin@gem.com : gem123</p>
+                        </form>
+                    </div>
+                </div>
+            </div>
         </section>
     </main>
-</body>
-</html>
-=======
-    <div class="login-shell">
-        <div class="login-card">
-            <div class="brand-box">
-                <p>Selamat datang kembali</p>
-            </div>
 
-            <div class="form-box">
-                <h1>Login</h1>
-                <p class="subtitle">Masuk ke akun Anda untuk melanjutkan</p>
-
-                <form>
-                    <div class="input-group">
-                        <label for="email">Email</label>
-                        <input type="email" id="email" placeholder="Masukkan email Anda" required>
-                    </div>
-
-                    <div class="input-group">
-                        <label for="password">Password</label>
-                        <input type="password" id="password" placeholder="Masukkan password" required>
-                    </div>
-
-                    <div class="row">
-                        <label class="checkbox">
-                            <input type="checkbox">
-                            <span>Ingat saya</span>
-                        </label>
-                        <a href="#">Lupa password?</a>
-                    </div>
-
-                    <button type="submit">Masuk</button>
-                </form>
-
-                <p class="register-text">Belum punya akun? <a href="#">Daftar</a></p>
-            </div>
-        </div>
-    </div>
+    <script>
+        if (location.search.includes("error")) {
+            alert("Email atau password salah");
+        }
+    </script>
 </body>
 </html>
 
