@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Brand | Login</title>
+    <title>Peduli Lindungi | Masuk</title>
     <link rel="stylesheet" href="assets/css/gst.css">
 </head>
 <body>
@@ -18,7 +18,10 @@
                 <a href="#services">Layanan</a>
                 <a href="#contact">Kontak</a>
             </div>
-            <a class="nav-button" href="#login">Masuk</a>
+            <div>
+                <a class="nav-button" href="auth/register.php">Daftar</a>
+                <a class="nav-button" href="#login">Masuk</a>
+            </div>
         </nav>
     </header>
 
@@ -29,30 +32,18 @@
                     <div class="brand-box">
                         <img src="assets/images/Logo Oranye PeduliLindungi Minimalis.png" alt="Logo PeduliLindungi" class="brand-logo">
                     </div>
-
                     <div class="form-box">
                         <h1>Login</h1>
-                        <p class="subtitle">Masuk ke akun demo Anda</p>
-
+                        <p class="subtitle">Masuk ke akun Anda atau <a href="auth/register.php">daftar</a></p>
                         <form id="loginForm" method="post" action="auth/proses_login.php">
                             <div class="input-group">
-                                <label for="email">Email</label>
-                                <input type="email" id="email" name="identity" placeholder="Masukkan email atau nama pengguna" required>
+                                <label for="email">Email atau nama pengguna</label>
+                                <input type="text" id="email" name="identity" placeholder="Masukkan email atau nama pengguna" required>
                             </div>
-
                             <div class="input-group">
                                 <label for="password">Password</label>
                                 <input type="password" id="password" name="password" placeholder="Masukkan password" required>
                             </div>
-
-                            <div class="row">
-                                <label class="checkbox">
-                                    <input type="checkbox" name="remember">
-                                    <span>Ingat saya</span>
-                                </label>
-                                <a href="#">Lupa password?</a>
-                            </div>
-
                             <button type="submit">Masuk</button>
                         </form>
                     </div>

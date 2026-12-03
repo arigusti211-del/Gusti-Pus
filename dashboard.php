@@ -2,10 +2,6 @@
 declare(strict_types=1);
 
 session_start();
-if (!isset($_SESSION['user_id'])) {
-    header('Location: auth/login.php');
-    exit;
-}
 
 require __DIR__ . '/config/koneksi.php';
 
@@ -14,9 +10,12 @@ $koneksi->query("CREATE TABLE IF NOT EXISTS donations (
     nama VARCHAR(191) NOT NULL,
     program VARCHAR(191) NOT NULL,
     nominal INT UNSIGNED NOT NULL,
+    status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+$koneksi->query("ALTER TABLE donations MODIFY COLUMN status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending'");
 
 $situs = [
     'nama' => 'Peduli Lindungi',
@@ -53,7 +52,8 @@ $pesan = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nama = trim((string)($_POST['nama'] ?? ''));
     $pilih = trim((string)($_POST['program'] ?? ''));
-    $nominal = (int)($_POST['nominal'] ?? 0);
+    $nominalInput = preg_replace('/\D+/', '', (string)($_POST['nominal'] ?? ''));
+    $nominal = (int)$nominalInput;
     $programValid = false;
     foreach ($program as $item) {
         if ($item['nama'] === $pilih) {
@@ -62,25 +62,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    if ($nama === '' || $nominal < 1000 || !$programValid) {
+    if ($nama === '' || $nominal < 1000 || $nominal > 4294967295 || !$programValid) {
         $pesan = 'Isi nama, pilih program, dan nominal minimal Rp 1.000.';
     } else {
-        $statement = $koneksi->prepare('INSERT INTO donations (nama, program, nominal) VALUES (?, ?, ?)');
-        $statement->bind_param('ssi', $nama, $pilih, $nominal);
+        $statement = $koneksi->prepare('INSERT INTO donations (nama, program, nominal, status) VALUES (?, ?, ?, ?)');
+        $pendingStatus = 'pending';
+        $statement->bind_param('ssis', $nama, $pilih, $nominal, $pendingStatus);
         $statement->execute();
         $pesan = 'Terima kasih, ' . $nama . '! Donasi ' . rupiah($nominal) . ' untuk ' . $pilih . ' sudah tersimpan.';
     }
 }
 
 foreach ($program as $i => $p) {
-    $statement = $koneksi->prepare('SELECT COALESCE(SUM(nominal), 0) AS total FROM donations WHERE program = ?');
+    $statement = $koneksi->prepare("SELECT COALESCE(SUM(nominal), 0) AS total FROM donations WHERE program = ? AND status = 'approved'");
     $statement->bind_param('s', $p['nama']);
     $statement->execute();
     $program[$i]['terkumpul'] = (int)$statement->get_result()->fetch_assoc()['total'];
 }
 
-$countDonatur = (int)$koneksi->query('SELECT COUNT(DISTINCT nama) AS total FROM donations')->fetch_assoc()['total'];
-$countPenerima = (int)$koneksi->query('SELECT COUNT(*) AS total FROM donations')->fetch_assoc()['total'];
+$countDonatur = (int)$koneksi->query('SELECT COUNT(DISTINCT nama) AS total FROM donations WHERE status = "approved"')->fetch_assoc()['total'];
+$countPenerima = (int)$koneksi->query('SELECT COUNT(*) AS total FROM donations WHERE status = "approved"')->fetch_assoc()['total'];
+$donasiTerbaru = $koneksi->query('SELECT nama, program, nominal, created_at FROM donations WHERE status = "approved" ORDER BY created_at DESC, id DESC LIMIT 10')->fetch_all(MYSQLI_ASSOC);
+$pendingDonationCount = (int)$koneksi->query("SELECT COUNT(*) AS total FROM donations WHERE status = 'pending'")->fetch_assoc()['total'];
 
 $statistik = [
     ['angka' => $countDonatur, 'label' => 'Donatur'],
@@ -95,7 +98,9 @@ $galeri = [
   ['src' => 'assets/images/galeri3.jpg', 'alt' => 'Relawan menyiapkan bantuan kebutuhan pokok'],
   ['src' => 'assets/images/galeri4.jpg', 'alt' => 'Ilustrasi ajakan berdonasi bersama'],
 ];
-$userName = (string)($_SESSION['user_name'] ?? $_SESSION['user_identity'] ?? 'Pengguna');
+$userName = (string)($_SESSION['user_name'] ?? $_SESSION['user_identity'] ?? 'Pengunjung');
+$isLoggedIn = isset($_SESSION['user_id']);
+$isAdmin = $isLoggedIn && ($_SESSION['role'] ?? '') === 'admin';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -103,7 +108,7 @@ $userName = (string)($_SESSION['user_name'] ?? $_SESSION['user_identity'] ?? 'Pe
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($situs['nama']) ?></title>
-  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=20261201-donasi1">
 </head>
 <body>
   <header class="navbar">
@@ -116,10 +121,33 @@ $userName = (string)($_SESSION['user_name'] ?? $_SESSION['user_identity'] ?? 'Pe
         <a href="#program">Program</a>
         <a href="#galeri">Galeri</a>
         <a href="#donasi" class="btn btn-small">Donasi</a>
-        <form method="post" action="auth/logout.php"><button type="submit" class="logout-button">Keluar (<?= e($userName) ?>)</button></form>
+        <?php if ($isLoggedIn): ?>
+          <?php if ($isAdmin): ?><a href="admin.php" class="btn btn-small">Periksa <?= $pendingDonationCount ?> Donasi Masuk</a><?php endif; ?>
+          <form method="post" action="auth/logout.php"><button type="submit" class="logout-button">Keluar (<?= e($userName) ?>)</button></form>
+        <?php else: ?>
+          <a href="auth/register.php">Daftar</a>
+          <a href="auth/login.php" class="logout-button">Masuk</a>
+        <?php endif; ?>
       </nav>
     </div>
   </header>
+
+  <section class="section ajakan" aria-label="Cara ikut membantu">
+    <div class="container action-grid">
+      <article class="action-item">
+        <span class="action-icon" aria-hidden="true"><img src="assets/images/donatur.svg" alt=""></span>
+        <div class="action-copy"><h3>DONATUR</h3><p>Bantu kebutuhan pokok mahasiswa, layanan kesehatan, dan warga terdampak bencana.</p><a class="action-link" href="#donasi">AYO BERDONASI <span aria-hidden="true">&rarr;</span></a></div>
+      </article>
+      <article class="action-item">
+        <span class="action-icon" aria-hidden="true"><img src="assets/images/galang-dana.svg" alt=""></span>
+        <div class="action-copy"><h3>GALANG DANA</h3><p>Dukung kebutuhan pokok mahasiswa, layanan kesehatan dasar, serta bantuan bagi warga terdampak bencana.</p><a class="action-link" href="#program">LIHAT PROGRAM <span aria-hidden="true">&rarr;</span></a></div>
+      </article>
+      <article class="action-item">
+        <span class="action-icon" aria-hidden="true"><img src="assets/images/fundraiser.svg" alt=""></span>
+        <div class="action-copy"><h3>FUNDRAISER</h3><p>Ajak lebih banyak orang mendukung pendidikan, kesehatan, dan bantuan bencana bersama Peduli Lindungi.</p><button class="action-link action-share" type="button" data-share-dashboard>JADI FUNDRAISER <span aria-hidden="true">&rarr;</span></button><p class="share-status" aria-live="polite"></p></div>
+      </article>
+    </div>
+  </section>
 
   <section id="beranda" class="hero">
     <div class="container hero-inner">
@@ -167,10 +195,32 @@ $userName = (string)($_SESSION['user_name'] ?? $_SESSION['user_identity'] ?? 'Pe
     <form method="post" action="#donasi">
       <label for="nama">Nama<input type="text" id="nama" name="nama" required placeholder="Nama lengkap"></label>
       <label for="programSelect">Program<select id="programSelect" name="program"><?php foreach ($program as $i => $p): ?><option><?= e(nama_program($p, $i)) ?></option><?php endforeach; ?></select></label>
-      <label for="nominal">Nominal (Rp)<input type="number" id="nominal" name="nominal" min="1000" required placeholder="Isi nominal"></label>
+      <label for="nominal">Nominal (Rp)<input type="text" id="nominal" name="nominal" inputmode="numeric" autocomplete="off" maxlength="13" required placeholder="Contoh: 100.000" oninput="const angka = this.value.replace(/\D/g, '').slice(0, 10); this.value = angka.replace(/\B(?=(\d{3})+(?!\d))/g, '.')"></label>
       <button type="submit" class="btn btn-block">Kirim</button>
       <?php if ($pesan !== ''): ?><p class="pesan"><?= e($pesan) ?></p><?php endif; ?>
     </form>
+    <div class="donation-history">
+      <h3>Donasi Terbaru</h3>
+      <?php if ($donasiTerbaru === []): ?>
+        <p class="history-empty">Belum ada donasi yang masuk.</p>
+      <?php else: ?>
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead><tr><th>Donatur</th><th>Program</th><th>Nominal</th><th>Waktu</th></tr></thead>
+            <tbody>
+              <?php foreach ($donasiTerbaru as $donasi): ?>
+                <tr>
+                  <td><?= e($donasi['nama']) ?></td>
+                  <td><?= e($donasi['program']) ?></td>
+                  <td class="history-amount"><?= rupiah($donasi['nominal']) ?></td>
+                  <td><?= e(date('d/m/Y H:i', strtotime($donasi['created_at']))) ?></td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
+    </div>
   </div></section>
 
   <dialog class="photo-viewer" id="photoViewer" aria-labelledby="photoViewerCaption">
@@ -181,6 +231,6 @@ $userName = (string)($_SESSION['user_name'] ?? $_SESSION['user_identity'] ?? 'Pe
     </div>
   </dialog>
   <footer class="footer"><div class="container footer-inner"><div><a href="#beranda" class="logo"><?= e($situs['nama']) ?></a><p><?= isi($situs['slogan'], 'Slogan singkat') ?></p></div><div><h4>Kontak</h4><p>Email: <?= isi($situs['email'], 'isi email') ?></p><p>WhatsApp: <?= isi($situs['wa'], 'isi nomor') ?></p></div></div><p class="copy">&copy; <?= date('Y') ?> <?= e($situs['nama']) ?>.</p></footer>
-  <script src="assets/js/script.js"></script>
+  <script src="assets/js/script.js?v=20261201-donasi1"></script>
 </body>
 </html>

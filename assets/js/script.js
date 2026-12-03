@@ -8,6 +8,25 @@ if (menu && menuBtn) {
   $$("#navMenu a").forEach(a => a.onclick = () => menu.classList.remove("buka"));
 }
 
+const shareButton = $("[data-share-dashboard]");
+if (shareButton) {
+  shareButton.addEventListener("click", async () => {
+    const shareData = { title: document.title, text: "Bersama Peduli Lindungi, mari bantu sesama.", url: location.href };
+    const status = $(".share-status", shareButton.parentElement);
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        status.textContent = "Terima kasih sudah menyebarkan kebaikan.";
+      } else {
+        await navigator.clipboard.writeText(shareData.url);
+        status.textContent = "Tautan halaman berhasil disalin.";
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") status.textContent = "Halaman belum dapat dibagikan dari browser ini.";
+    }
+  });
+}
+
 const photoViewer = $("#photoViewer");
 const photoViewerImage = $("#photoViewerImage");
 const photoViewerCaption = $("#photoViewerCaption");
